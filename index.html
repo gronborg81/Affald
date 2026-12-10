@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affaldstømning</title>
+<style>
+  :root {
+    --bg: #1c1c1e; --card: #2a2a2d; --text: #f2f2f2; --muted: #a0a0a6;
+    --warn: #f5a524; --warn-bg: rgba(245,165,36,.16);
+    --today: #ef4444; --today-bg: rgba(239,68,68,.16);
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f4f4f6; --card: #ffffff; --text: #1c1c1e; --muted: #6b6b73;
+            --warn-bg: rgba(245,165,36,.18); --today-bg: rgba(239,68,68,.12); }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; gap: 8px; padding: 10px;
+  }
+  .bin {
+    flex: 1; display: flex; align-items: center; gap: 12px;
+    background: var(--card); border-radius: 14px; padding: 10px 14px;
+    border: 2px solid transparent; transition: background .3s, border-color .3s;
+  }
+  .bin.warn  { background: var(--warn-bg);  border-color: var(--warn); }
+  .bin.today { background: var(--today-bg); border-color: var(--today); }
+  .icon { width: 40px; height: 40px; flex: none; }
+  .info { flex: 1; min-width: 0; }
+  .name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .date { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .note { font-size: 12px; font-weight: 600; margin-top: 3px; display: none; }
+  .warn .note  { display: block; color: var(--warn); }
+  .today .note { display: block; color: var(--today); }
+  .count { text-align: right; flex: none; }
+  .days { font-size: 28px; font-weight: 700; line-height: 1; }
+  .unit { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .warn .days  { color: var(--warn); }
+  .today .days { color: var(--today); }
+  .warn .icon, .today .icon { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+</style>
+</head>
+<body>
+  <div class="bin" id="rest"></div>
+  <div class="bin" id="genbrug"></div>
+
+<script>
+/* (fra Vejle Kommunes kalender 2026).
+   Begge spande tømmes hver 14. dag. Ændrede datoer (fx helligdage) står i "flyt".
+   Når kommunen udgiver 2027-kalenderen, så tjek om der er flere flytninger. */
+const SPANDE = [
+  { id: "rest",    navn: "Rest-/madaffald", farve: "#4b7a4f",
+    start: "2026-01-07", interval: 14, flyt: {} },
+  { id: "genbrug", navn: "Genbrug",         farve: "#2f6fb3",
+    start: "2026-01-09", interval: 14, flyt: { "2026-12-25": "2026-12-26" } },
+];
+
+const DAG = 86400000;
+const ugedage = ["søn.", "man.", "tirs.", "ons.", "tors.", "fre.", "lør."];
+const måneder = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
+
+function iDag() {
+  const t = new URLSearchParams(location.search).get("dato"); // til test: ?dato=2026-12-10
+  const d = t ? new Date(t + "T12:00") : new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function parse(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+function iso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+
+function næsteTømning(spand, idag) {
+  let d = parse(spand.start);
+  // Gå frem til den første planlagte dato hvis (flyttede) dato er i dag eller senere
+  for (let i = 0; i < 400; i++) {
+    const faktisk = spand.flyt[iso(d)] ? parse(spand.flyt[iso(d)]) : d;
+    if (faktisk >= idag) return faktisk;
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + spand.interval);
+  }
+}
+
+function ikon(farve) {
+  return `<svg class="icon" viewBox="0 0 40 40" aria-hidden="true">
+    <rect x="8" y="5" width="24" height="5" rx="2" fill="${farve}"/>
+    <rect x="16" y="2.5" width="8" height="3" rx="1.5" fill="${farve}"/>
+    <path d="M10 12h20l-2 23a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2z" fill="${farve}"/>
+    <path d="M16.5 16v16M20 16v16M23.5 16v16" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function tegn() {
+  const idag = iDag();
+  for (const s of SPANDE) {
+    const næste = næsteTømning(s, idag);
+    const dage = Math.round((næste - idag) / DAG);
+    const el = document.getElementById(s.id);
+    el.className = "bin" + (dage === 0 ? " today" : dage === 1 ? " warn" : "");
+    const note = dage === 0 ? "Tømmes i dag" : dage === 1 ? "Stil spanden ud i aften" : "";
+    const tal = dage === 0 ? "I dag" : dage;
+    const enhed = dage === 0 ? "" : dage === 1 ? "dag" : "dage";
+    el.innerHTML = `${ikon(s.farve)}
+      <div class="info">
+        <div class="name">${s.navn}</div>
+        <div class="date">${ugedage[næste.getDay()]} ${næste.getDate()}. ${måneder[næste.getMonth()]}</div>
+        <div class="note">${note}</div>
+      </div>
+      <div class="count"><div class="days" style="${dage===0?'font-size:20px':''}">${tal}</div><div class="unit">${enhed}</div></div>`;
+  }
+}
+
+tegn();
+// Opdater hvert 10. minut, så kortet skifter af sig selv ved midnat
+setInterval(tegn, 10 * 60 * 1000);
+</script>
+</body>
+</html>
