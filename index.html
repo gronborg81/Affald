@@ -19,26 +19,25 @@
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg); color: var(--text);
-    display: flex; flex-direction: column; gap: 4px; padding: 4px;
+    display: flex; flex-direction: row; gap: 4px; padding: 4px;
   }
   .bin {
-    flex: 1; display: flex; align-items: center; gap: 8px;
-    background: var(--card); border-radius: 10px; padding: 4px 10px;
+    flex: 1; min-width: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; text-align: center;
+    background: var(--card); border-radius: 10px; padding: 4px 6px;
     border: 2px solid transparent; transition: background .3s, border-color .3s;
-    min-height: 0;
   }
   .bin.warn  { background: var(--warn-bg);  border-color: var(--warn); }
   .bin.today { background: var(--today-bg); border-color: var(--today); }
-  .icon { width: 24px; height: 24px; flex: none; }
-  .info { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .name { font-size: 14px; font-weight: 600; display: inline; }
-  .date { font-size: 13px; color: var(--muted); display: inline; margin-left: 6px; }
-  .note { font-size: 12px; font-weight: 600; display: none; }
-  .warn .note  { display: block; color: var(--warn); }
-  .today .note { display: block; color: var(--today); }
-  .count { flex: none; display: flex; align-items: baseline; gap: 3px; }
-  .days { font-size: 20px; font-weight: 700; line-height: 1; }
+  .head { display: flex; align-items: center; gap: 4px; max-width: 100%; }
+  .icon { width: 18px; height: 18px; flex: none; }
+  .name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .count { display: flex; align-items: baseline; gap: 3px; }
+  .days { font-size: 22px; font-weight: 700; line-height: 1.05; }
   .unit { font-size: 11px; color: var(--muted); }
+  .date { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .warn .date  { color: var(--warn);  font-weight: 600; }
+  .today .date { color: var(--today); font-weight: 600; }
   .warn .days  { color: var(--warn); }
   .today .days { color: var(--today); }
   .warn .icon, .today .icon { animation: pulse 1.6s ease-in-out infinite; }
@@ -95,16 +94,13 @@ function tegn() {
     const dage = Math.round((næste - idag) / DAG);
     const el = document.getElementById(s.id);
     el.className = "bin" + (dage === 0 ? " today" : dage === 1 ? " warn" : "");
-    const note = dage === 0 ? "Tømmes i dag" : dage === 1 ? "Stil spanden ud i aften" : "";
     const tal = dage === 0 ? "I dag" : dage;
     const enhed = dage === 0 ? "" : dage === 1 ? "dag" : "dage";
-    el.innerHTML = `${ikon(s.farve)}
-      <div class="info">
-        <div class="name">${s.navn}</div>
-        <div class="date">${ugedage[næste.getDay()]} ${næste.getDate()}/${næste.getMonth()+1}</div>
-        <div class="note">${note}</div>
-      </div>
-      <div class="count"><div class="days" style="${dage===0?'font-size:16px':''}">${tal}</div><div class="unit">${enhed}</div></div>`;
+    const dato = `${ugedage[næste.getDay()]} ${næste.getDate()}/${næste.getMonth()+1}`;
+    const linje = dage === 1 ? "Ud i aften" : dato;
+    el.innerHTML = `<div class="head">${ikon(s.farve)}<div class="name">${s.navn}</div></div>
+      <div class="count"><div class="days">${tal}</div><div class="unit">${enhed}</div></div>
+      <div class="date">${linje}</div>`;
   }
 }
 
