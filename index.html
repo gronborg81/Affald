@@ -19,25 +19,26 @@
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg); color: var(--text);
-    display: flex; flex-direction: column; gap: 8px; padding: 10px;
+    display: flex; flex-direction: column; gap: 4px; padding: 4px;
   }
   .bin {
-    flex: 1; display: flex; align-items: center; gap: 12px;
-    background: var(--card); border-radius: 14px; padding: 10px 14px;
+    flex: 1; display: flex; align-items: center; gap: 8px;
+    background: var(--card); border-radius: 10px; padding: 4px 10px;
     border: 2px solid transparent; transition: background .3s, border-color .3s;
+    min-height: 0;
   }
   .bin.warn  { background: var(--warn-bg);  border-color: var(--warn); }
   .bin.today { background: var(--today-bg); border-color: var(--today); }
-  .icon { width: 40px; height: 40px; flex: none; }
-  .info { flex: 1; min-width: 0; }
-  .name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .date { font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .note { font-size: 12px; font-weight: 600; margin-top: 3px; display: none; }
+  .icon { width: 24px; height: 24px; flex: none; }
+  .info { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .name { font-size: 14px; font-weight: 600; display: inline; }
+  .date { font-size: 13px; color: var(--muted); display: inline; margin-left: 6px; }
+  .note { font-size: 12px; font-weight: 600; display: none; }
   .warn .note  { display: block; color: var(--warn); }
   .today .note { display: block; color: var(--today); }
-  .count { text-align: right; flex: none; }
-  .days { font-size: 28px; font-weight: 700; line-height: 1; }
-  .unit { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .count { flex: none; display: flex; align-items: baseline; gap: 3px; }
+  .days { font-size: 20px; font-weight: 700; line-height: 1; }
+  .unit { font-size: 11px; color: var(--muted); }
   .warn .days  { color: var(--warn); }
   .today .days { color: var(--today); }
   .warn .icon, .today .icon { animation: pulse 1.6s ease-in-out infinite; }
@@ -49,9 +50,6 @@
   <div class="bin" id="genbrug"></div>
 
 <script>
-/* (fra Vejle Kommunes kalender 2026).
-   Begge spande tømmes hver 14. dag. Ændrede datoer (fx helligdage) står i "flyt".
-   Når kommunen udgiver 2027-kalenderen, så tjek om der er flere flytninger. */
 const SPANDE = [
   { id: "rest",    navn: "Rest-/madaffald", farve: "#4b7a4f",
     start: "2026-01-07", interval: 14, flyt: {} },
@@ -103,10 +101,10 @@ function tegn() {
     el.innerHTML = `${ikon(s.farve)}
       <div class="info">
         <div class="name">${s.navn}</div>
-        <div class="date">${ugedage[næste.getDay()]} ${næste.getDate()}. ${måneder[næste.getMonth()]}</div>
+        <div class="date">${ugedage[næste.getDay()]} ${næste.getDate()}/${næste.getMonth()+1}</div>
         <div class="note">${note}</div>
       </div>
-      <div class="count"><div class="days" style="${dage===0?'font-size:20px':''}">${tal}</div><div class="unit">${enhed}</div></div>`;
+      <div class="count"><div class="days" style="${dage===0?'font-size:16px':''}">${tal}</div><div class="unit">${enhed}</div></div>`;
   }
 }
 
